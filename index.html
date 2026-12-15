@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lift Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#e8eaed; --surface:#f7f8f9; --ink:#15181d; --muted:#5b6470; --line:#c9ced5;
+  --accent:#00FFFF; --accent-ink:#fff; --ok:#17794a; --ok-bg:#d9f0f9; --warn-bg:#fbe9cf;
+  --display:"Barlow Condensed","Arial Narrow",Impact,sans-serif;
+  --body:"Barlow",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#121417; --surface:#1c2025; --ink:#eceff3; --muted:#9aa4b1; --line:#333a43;
+    --accent:#00FFFF; --accent-ink:#0b1020; --ok:#5fd29b; --ok-bg:#16382a; --warn-bg:#40321a;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#121417; --surface:#1c2025; --ink:#eceff3; --muted:#9aa4b1; --line:#333a43;
+  --accent:#00FFFF; --accent-ink:#0b1020; --ok:#5fd29b; --ok-bg:#16382a; --warn-bg:#40321a;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font-family:var(--display);font-weight:700;font-size:40px;line-height:1;margin:8px 0 4px;letter-spacing:.01em}
+.sub{color:var(--muted);margin:0 0 20px}
+h2{font-family:var(--display);font-weight:600;font-size:22px;margin:0 0 12px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.full{grid-column:1/-1}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+input[type=text],input[type=number]{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{font:inherit;font-weight:600;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 14px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.err{color:#b42318;font-size:14px;margin:8px 0 0;min-height:1.2em}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .err{color:#ff9b8f}}
+.empty{color:var(--muted);padding:8px 0}
+.hint{color:var(--muted);font-size:14px;margin:6px 0 0;min-height:1.2em}
+.settings{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.settings .actual{margin-top:8px;color:var(--ink)}
+button.link{background:none;border:none;padding:6px 4px;color:var(--accent);text-decoration:underline;font-weight:600}
+.chart{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.chart .label{font-size:14px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.chart svg text{fill:var(--muted);font-size:10px;font-family:var(--body)}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .goalline{stroke:var(--ok);stroke-width:1.5;stroke-dasharray:5 4}
+.chart .goaltext{fill:var(--ok)}
+.chart .line{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round}
+.chart .dot{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+.card{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:10px;padding:16px;margin-bottom:14px}
+.card.done{border-left-color:var(--ok)}
+.card.partial{border-left-color:#c98a1b}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.name{font-family:var(--display);font-weight:700;font-size:26px}
+.goal{color:var(--muted);font-size:14px}
+.target{display:flex;align-items:baseline;gap:6px;margin:6px 0 12px;flex-wrap:wrap}
+.target .num{font-family:var(--display);font-weight:700;font-size:56px;line-height:1}
+.target .unit{font-family:var(--display);font-weight:600;font-size:22px;color:var(--muted)}
+.target .reps{font-size:18px;font-weight:600;margin-left:6px}
+.week{font-size:14px;color:var(--muted);margin-bottom:8px}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.status{margin:10px 0 0;padding:10px 12px;border-radius:6px;font-weight:600}
+.status.ok{background:var(--ok-bg);color:var(--ok)}
+.status.part{background:var(--warn-bg)}
+.next{margin-top:12px;padding:12px 14px;border:2px dashed var(--accent);border-radius:8px}
+.next .label{font-size:14px;font-weight:600;color:var(--muted)}
+.next .big{font-family:var(--display);font-weight:700;font-size:34px;line-height:1.1;margin:2px 0 10px}
+.actual{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actual .row{grid-column:1/-1;display:flex;gap:10px}
+button{min-height:44px;touch-action:manipulation}
+input[type=text],input[type=number]{min-height:44px}
+html{-webkit-text-size-adjust:100%}
+.manage{display:flex;gap:2px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:14px}
+.manage .confirm{font-weight:600;margin:0 6px}
+button.danger{color:#b42318}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.danger{color:#ff9b8f}}
+:root[data-theme="dark"] button.danger{color:#ff9b8f}
+.history{margin-top:12px;padding-top:8px;border-top:1px solid var(--line)}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:2px 0;border-bottom:1px solid var(--line);font-size:14px}
+.history .actual{padding:8px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stat .num{display:block;font-family:var(--display);font-weight:700;font-size:48px;line-height:1}
+.stat .lbl{display:block;font-size:14px;color:var(--muted);margin-top:2px}
+@media (max-width:480px){
+  main{padding:14px 12px 40px}
+  .stat .num{font-size:40px}
+  h1{font-size:34px}
+  .target .num{font-size:48px}
+  .actions button{flex:1 1 40%}
+  .actual .row{flex-wrap:wrap}
+  .actual .row button{flex:1 1 40%}
+  .card{padding:14px}
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Lift Tracker</h1>
+  <p class="sub">Add a lift, then check it off each week.</p>
+
+  <section class="panel" aria-labelledby="streak-h">
+    <h2 id="streak-h">Your streak</h2>
+    <div class="stats" id="streak-stats"></div>
+    <p class="hint" id="streak-msg" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="add-h">
+    <h2 id="add-h">Add an exercise</h2>
+    <div class="grid">
+      <div class="full">
+        <label for="f-name">Exercise name</label>
+        <input id="f-name" type="text" placeholder="Start typing, e.g. Bench Press" autocomplete="off" list="exercise-list">
+        <datalist id="exercise-list"></datalist>
+        <p class="hint" id="f-hint"></p>
+      </div>
+      <div>
+        <label for="f-weight">Current weight (lb)</label>
+        <input id="f-weight" type="number" inputmode="decimal" min="0" step="any" placeholder="135">
+      </div>
+      <div>
+        <label for="f-reps">Reps per set</label>
+        <input id="f-reps" type="number" inputmode="numeric" min="1" step="1" placeholder="5">
+      </div>
+      <div class="full">
+        <label for="f-goal">Goal weight (lb)</label>
+        <input id="f-goal" type="number" inputmode="decimal" min="0" step="any" placeholder="200">
+      </div>
+      <div class="full">
+        <label for="f-deadline">Reach goal by week (optional)</label>
+        <input id="f-deadline" type="number" inputmode="numeric" min="2" step="1" placeholder="12">
+      </div>
+    </div>
+    <p class="err" id="form-err" role="alert"></p>
+    <button class="primary" id="add-btn" type="button">Add exercise</button>
+  </section>
+
+  <section aria-labelledby="list-h">
+    <h2 id="list-h">This week</h2>
+    <div id="list"></div>
+  </section>
+</main>
+
+<script>
+(function(){
+  var exercises = [];
+  var nextId = 1;
+
+  // Saving: everything is kept in this browser’s localStorage.
+  var STORE_KEY = "lift-tracker-v1";
+  function save(){
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ exercises: exercises, nextId: nextId })); } catch(e){}
+  }
+  function load(){
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if(!raw) return;
+      var d = JSON.parse(raw);
+      if(d && Array.isArray(d.exercises)){
+        exercises = d.exercises.filter(function(x){
+          return x && typeof x.name === "string" && isFinite(x.weight) && isFinite(x.reps) && isFinite(x.goal);
+        });
+        exercises.forEach(function(x){
+          x.editing = false; x.adjusting = false;
+          x.detailing = false; x.confirmDelete = false; x.showHistory = false; x.editWeek = null;
+          if(x.result && !(x.history || []).some(function(h){ return h.week === x.week; })) logHistory(x);
+        });
+        nextId = Math.max.apply(null, [d.nextId || 1].concat(exercises.map(function(x){ return x.id + 1; })));
+      }
+    } catch(e){}
+  }
+
+  // Built-in exercise database: "Name|Muscle group|1 if main lift"
+  var RAW = [
+    "Bench Press|Chest|1","Squat|Legs|1","Deadlift|Back and legs|1","Overhead Press|Shoulders|1","Barbell Row|Back|1",
+    "Incline Bench Press|Chest|0","Decline Bench Press|Chest|0","Dumbbell Bench Press|Chest|0","Incline Dumbbell Press|Chest|0","Dumbbell Fly|Chest|0","Cable Fly|Chest|0","Push-Up|Chest|0","Dip|Chest and triceps|0",
+    "Front Squat|Legs|0","Goblet Squat|Legs|0","Bulgarian Split Squat|Legs|0","Leg Press|Legs|0","Lunge|Legs|0","Leg Extension|Quads|0","Leg Curl|Hamstrings|0","Romanian Deadlift|Hamstrings|0","Sumo Deadlift|Back and legs|0","Hip Thrust|Glutes|0","Calf Raise|Calves|0",
+    "Pull-Up|Back|0","Chin-Up|Back and biceps|0","Lat Pulldown|Back|0","Seated Cable Row|Back|0","Dumbbell Row|Back|0","T-Bar Row|Back|0","Face Pull|Rear delts|0","Shrug|Traps|0",
+    "Dumbbell Shoulder Press|Shoulders|0","Arnold Press|Shoulders|0","Lateral Raise|Shoulders|0","Front Raise|Shoulders|0","Rear Delt Fly|Rear delts|0",
+    "Barbell Curl|Biceps|0","Dumbbell Curl|Biceps|0","Hammer Curl|Biceps|0","Preacher Curl|Biceps|0","Tricep Pushdown|Triceps|0","Skull Crusher|Triceps|0","Overhead Tricep Extension|Triceps|0","Close-Grip Bench Press|Triceps|0",
+    "Plank|Core|0","Hanging Leg Raise|Core|0","Cable Crunch|Core|0","Ab Wheel Rollout|Core|0","Farmer\u2019s Carry|Full body|0"
+  ];
+  var DB = RAW.map(function(s){ var p = s.split("|"); return { name: p[0], muscle: p[1], main: p[2] === "1" }; });
+
+  // Presets: 5 lb jumps for big compound lifts, 2.5 lb for smaller or isolation lifts.
+  var COMPOUND = ["Incline Bench Press","Decline Bench Press","Dumbbell Bench Press","Incline Dumbbell Press","Dip","Front Squat","Goblet Squat","Bulgarian Split Squat","Leg Press","Lunge","Romanian Deadlift","Sumo Deadlift","Hip Thrust","Pull-Up","Chin-Up","Lat Pulldown","Seated Cable Row","Dumbbell Row","T-Bar Row","Dumbbell Shoulder Press","Arnold Press","Close-Grip Bench Press"];
+  function preset(info){
+    if(!info) return { step: 2.5, trigger: 10 };
+    if(info.main) return { step: 5, trigger: 10 };
+    if(COMPOUND.indexOf(info.name) !== -1) return { step: 5, trigger: 10 };
+    return { step: 2.5, trigger: 12 };
+  }
+
+  function lookup(name){
+    var n = name.trim().toLowerCase();
+    for(var i = 0; i < DB.length; i++){ if(DB[i].name.toLowerCase() === n) return DB[i]; }
+    return null;
+  }
+
+  var dl = document.getElementById("exercise-list");
+  DB.forEach(function(x){ var o = document.createElement("option"); o.value = x.name; dl.appendChild(o); });
+
+  function updateHint(){
+    var v = document.getElementById("f-name").value;
+    var h = document.getElementById("f-hint");
+    var info = lookup(v);
+    if(info) h.textContent = (info.main ? "Main lift. " : "") + "Works: " + info.muscle.toLowerCase() + ".";
+    else if(v.trim()) h.textContent = "Not in the list, so it will be saved as a custom exercise.";
+    else h.textContent = "";
+  }
+
+  var $ = function(id){ return document.getElementById(id); };
+  var listEl = $("list");
+
+  function fmt(n){ return String(Math.round(n * 100) / 100); }
+
+  function addExercise(){
+    var name = $("f-name").value.trim();
+    var weight = parseFloat($("f-weight").value);
+    var reps = parseInt($("f-reps").value, 10);
+    var goal = parseFloat($("f-goal").value);
+    var dwRaw = $("f-deadline").value.trim();
+    var dw = dwRaw === "" ? null : parseInt(dwRaw, 10);
+    var err = $("form-err");
+    var info = lookup(name);
+    var p = preset(info);
+
+    if(!name){ err.textContent = "Enter an exercise name."; return; }
+    if(!(weight >= 0)){ err.textContent = "Enter your current weight."; return; }
+    if(!(reps >= 1)){ err.textContent = "Enter how many reps per set (1 or more)."; return; }
+    if(!(goal > 0)){ err.textContent = "Enter a goal weight."; return; }
+    if(goal < weight){ err.textContent = "Your goal weight should be at least your current weight."; return; }
+    if(dw !== null && !(dw >= 2)){ err.textContent = "The deadline must be week 2 or later, or leave it blank."; return; }
+
+    err.textContent = "";
+    exercises.push({
+      id: nextId++, name: info ? info.name : name, muscle: info ? info.muscle : "", main: info ? info.main : false, weight: weight, reps: reps, goal: goal,
+      baseReps: reps, deadline: dw, step: p.step, trigger: p.trigger, week: 1, result: null, editing: false, adjusting: false
+    });
+    $("f-hint").textContent = "";
+    $("f-deadline").value = "";
+    $("f-name").value = ""; $("f-weight").value = ""; $("f-reps").value = ""; $("f-goal").value = "";
+    $("f-name").focus();
+    render();
+  }
+
+  function find(id){
+    for(var i = 0; i < exercises.length; i++){ if(exercises[i].id === id) return exercises[i]; }
+    return null;
+  }
+
+  function el(tag, cls, text){
+    var e = document.createElement(tag);
+    if(cls) e.className = cls;
+    if(text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function button(label, cls, handler){
+    var b = el("button", cls, label);
+    b.type = "button";
+    b.addEventListener("click", handler);
+    return b;
+  }
+
+  // Progress history: one entry per week, shown as a chart on each card.
+  function logHistory(ex){
+    var h = (ex.history || []).filter(function(x){ return x.week !== ex.week; });
+    h.push({ week: ex.week, date: Date.now(), weight: ex.result.weight, reps: ex.result.reps, hit: !!ex.result.hit });
+    h.sort(function(a, b){ return a.week - b.week; });
+    ex.history = h;
+  }
+
+  function buildChart(ex){
+    var NS = "http://www.w3.org/2000/svg";
+    var pts = ex.history || [];
+    var wrap = el("div", "chart");
+    wrap.appendChild(el("div", "label", "Progress"));
+    if(!pts.length){
+      wrap.appendChild(el("div", "goal", "Log a week and your chart will appear here."));
+      return wrap;
+    }
+    var W = 320, H = 190, L = 40, R = 14, T = 16, B = 30;
+    var single = pts.length === 1;
+    var minW = pts[0].week, maxW = pts[pts.length - 1].week;
+    var span = Math.max(maxW - minW, 1);
+    var ws = pts.map(function(p){ return p.weight; });
+    var yMin = Math.min.apply(null, ws), yMax = Math.max(ex.goal, Math.max.apply(null, ws));
+    var pad = Math.max((yMax - yMin) * 0.1, 2.5);
+    yMin = Math.max(0, yMin - pad); yMax = yMax + pad;
+    function X(w){ return single ? L + (W - L - R) / 2 : L + (w - minW) / span * (W - L - R); }
+    function Y(v){ return T + (1 - (v - yMin) / (yMax - yMin)) * (H - T - B); }
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Weight lifted by week for " + ex.name + ". Goal " + fmt(ex.goal) + " lb.");
+    svg.style.width = "100%"; svg.style.height = "auto"; svg.style.display = "block";
+    function node(tag, attrs, text){
+      var n = document.createElementNS(NS, tag);
+      for(var k in attrs){ n.setAttribute(k, attrs[k]); }
+      if(text !== undefined) n.textContent = text;
+      svg.appendChild(n);
+      return n;
+    }
+    for(var i = 0; i < 4; i++){
+      var v = yMin + (yMax - yMin) * i / 3;
+      node("line", { "class": "grid", x1: L, x2: W - R, y1: Y(v), y2: Y(v) });
+      node("text", { x: L - 6, y: Y(v) + 3, "text-anchor": "end" }, String(Math.round(v)));
+    }
+    var stepX = Math.ceil((span + 1) / 6);
+    for(var wk = minW; wk <= maxW; wk += stepX){
+      node("text", { x: X(wk), y: H - 14, "text-anchor": "middle" }, String(wk));
+    }
+    node("text", { x: L + (W - L - R) / 2, y: H - 2, "text-anchor": "middle" }, "Week");
+    node("text", { x: 2, y: 10 }, "lb");
+    node("line", { "class": "goalline", x1: L, x2: W - R, y1: Y(ex.goal), y2: Y(ex.goal) });
+    node("text", { "class": "goaltext", x: W - R, y: Y(ex.goal) - 4, "text-anchor": "end" }, "Goal " + fmt(ex.goal) + " lb");
+    if(!single){
+      node("path", { "class": "line", d: pts.map(function(p, j){
+        return (j ? "L" : "M") + X(p.week).toFixed(1) + " " + Y(p.weight).toFixed(1);
+      }).join(" ") });
+    }
+    pts.forEach(function(p){
+      var c = node("circle", { "class": "dot", cx: X(p.week), cy: Y(p.weight), r: 4 });
+      var tt = document.createElementNS(NS, "title");
+      tt.textContent = "Week " + p.week + ": " + fmt(p.weight) + " lb \u00d7 " + p.reps + " reps";
+      c.appendChild(tt);
+    });
+    wrap.appendChild(svg);
+    return wrap;
+  }
+
+  // Schedule note shown on a card when the exercise has a deadline.
+  function paceNote(ex){
+    if(!ex.deadline || ex.weight >= ex.goal) return null;
+    var left = ex.deadline - ex.week;
+    if(left < 1) return { text: "Deadline (week " + ex.deadline + ") reached. Adjust the deadline or keep going toward your goal.", warn: true };
+    var needed = (ex.goal - ex.weight) / left;
+    var t = "Reach goal by week " + ex.deadline + " (" + left + (left === 1 ? " week" : " weeks") + " left). Needs about " + fmt(Math.ceil(needed * 10) / 10) + " lb a week.";
+    var warn = needed > ex.step;
+    if(warn) t += " That is above your " + fmt(ex.step) + " lb weekly jump, so you may finish late.";
+    return { text: t, warn: warn };
+  }
+
+  // Weekly progression. The biggest weight jump is 5 lb; struggling means only a slight bump.
+  var REP_MAX = 12;
+  function nextTarget(ex, feel){
+    if(ex.weight >= ex.goal) return null;
+    var w = ex.weight, r = ex.reps, why;
+    var step = ex.step, trig = ex.trigger;
+    var inc = step, dl = !!ex.deadline;
+    if(dl){
+      var left = Math.max(ex.deadline - ex.week, 1);
+      inc = Math.min(step, Math.max(Math.ceil((ex.goal - ex.weight) / left * 2) / 2, 0.5));
+    }
+    var base = Math.min(ex.baseReps || r, Math.max(trig - 2, 1));
+    if(r >= trig){
+      w += (feel === "struggled") ? inc / 2 : inc;
+      r = base;
+      why = "You reached " + ex.reps + " reps, so it is time to add weight. Reps reset to " + base + ".";
+    } else if(feel === "easy"){
+      w += inc;
+      why = "That felt easy, so add " + fmt(inc) + " lb" + (dl ? " to stay on schedule." : ".");
+    } else if(feel === "good"){
+      if(dl){
+        w += inc;
+        why = "Solid week, so add " + fmt(inc) + " lb to stay on schedule.";
+      } else {
+        r = Math.min(r + 2, REP_MAX);
+        why = "Solid week, so add 2 reps.";
+      }
+    } else {
+      r += 1;
+      why = "That was a struggle, so add just 1 rep.";
+    }
+    return { weight: Math.min(w, ex.goal), reps: r, why: why };
+  }
+
+  // Main lifts and pinned exercises sort to the top; everything else keeps the order it was added.
+  function sortedList(){
+    return exercises.map(function(x, i){ return { x: x, i: i }; }).sort(function(a, b){
+      var pa = (a.x.main || a.x.pinned) ? 0 : 1, pb = (b.x.main || b.x.pinned) ? 0 : 1;
+      return (pa - pb) || (a.i - b.i);
+    }).map(function(o){ return o.x; });
+  }
+
+  function field(id, label, value, type, mode){
+    var wrap = el("div"); var l = el("label", "", label);
+    var i = el("input"); i.type = type; if(mode) i.inputMode = mode;
+    if(type === "number"){ i.step = "any"; i.min = "0"; }
+    i.value = value; i.id = id; l.htmlFor = id;
+    wrap.appendChild(l); wrap.appendChild(i);
+    return { wrap: wrap, input: i };
+  }
+
+  // Streak and score are worked out from the saved history every time,
+  // so they stay correct when a result is changed, edited or removed.
+  var POINTS_LOGGED = 10, POINTS_HIT = 5;
+
+  function weekStart(ts){            // midnight on the Monday of that week
+    var d = new Date(ts);
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return d.getTime();
+  }
+  function stepWeek(ts, n){          // move n weeks (setDate handles clock changes)
+    var d = new Date(ts);
+    d.setDate(d.getDate() + 7 * n);
+    return d.getTime();
+  }
+  function streakStats(){
+    var weeks = {}, score = 0, count = 0;
+    exercises.forEach(function(ex){
+      (ex.history || []).forEach(function(h){
+        if(!isFinite(h.date)) return;
+        weeks[weekStart(h.date)] = true;
+        score += POINTS_LOGGED + (h.hit ? POINTS_HIT : 0);
+        count++;
+      });
+    });
+    var keys = Object.keys(weeks).map(Number).sort(function(a, b){ return a - b; });
+    var best = 0, run = 0;
+    keys.forEach(function(k, i){
+      run = (i > 0 && stepWeek(keys[i - 1], 1) === k) ? run + 1 : 1;
+      if(run > best) best = run;
+    });
+    // The streak isn't broken until a whole week passes with no workout,
+    // so if this week is still empty, count back from last week.
+    var thisWeek = weekStart(Date.now());
+    var cur = weeks[thisWeek] ? thisWeek : stepWeek(thisWeek, -1);
+    var streak = 0;
+    while(weeks[cur]){ streak++; cur = stepWeek(cur, -1); }
+    return { streak: streak, best: best, score: score, count: count, thisWeekDone: !!weeks[thisWeek] };
+  }
+  function renderStreak(){
+    var st = streakStats();
+    var box = $("streak-stats");
+    box.textContent = "";
+    [[st.streak, "Streak (weeks)"], [st.best, "Best (weeks)"], [st.score, "Score"]].forEach(function(s){
+      var d = el("div", "stat");
+      d.appendChild(el("span", "num", String(s[0])));
+      d.appendChild(el("span", "lbl", s[1]));
+      box.appendChild(d);
+    });
+    var msg;
+    if(!st.count) msg = "Log your first workout to start a streak.";
+    else if(st.thisWeekDone) msg = "You trained this week. Log one next week to keep the streak going.";
+    else if(st.streak) msg = "Log a workout this week to keep your streak alive.";
+    else msg = "Log a workout this week to start a new streak.";
+    $("streak-msg").textContent = msg + " Each workout is worth " + POINTS_LOGGED + " points, plus " + POINTS_HIT + " for hitting the target.";
+  }
+
+  function render(){
+    save();
+    renderStreak();
+    listEl.textContent = "";
+    if(!exercises.length){
+      listEl.appendChild(el("p", "empty", "No exercises yet. Add your first lift above."));
+      return;
+    }
+    sortedList().forEach(function(ex){
+      var state = ex.result ? (ex.result.hit ? "done" : "partial") : "";
+      var card = el("article", "card " + state);
+
+      var top = el("div", "top");
+      top.appendChild(el("div", "name", ex.name));
+      top.appendChild(el("div", "goal", "Goal: " + fmt(ex.goal) + " lb" + (ex.deadline ? " by week " + ex.deadline : "")));
+      card.appendChild(top);
+
+      if(ex.muscle) card.appendChild(el("div", "week", (ex.main ? "Main lift for " : "Works ") + ex.muscle.toLowerCase()));
+      card.appendChild(el("div", "week", "Week " + ex.week + " target"));
+      var pn = paceNote(ex);
+      if(pn){
+        var pe = el("div", "week", pn.text);
+        if(pn.warn){ pe.style.color = "var(--ink)"; pe.style.fontWeight = "600"; }
+        card.appendChild(pe);
+      }
+
+      var target = el("div", "target");
+      target.appendChild(el("span", "num", fmt(ex.weight)));
+      target.appendChild(el("span", "unit", "lb"));
+      target.appendChild(el("span", "reps", "\u00d7 " + ex.reps + " reps"));
+      card.appendChild(target);
+
+      if(ex.result && !ex.editing){
+        var s = el("div", "status " + (ex.result.hit ? "ok" : "part"));
+        s.textContent = ex.result.hit
+          ? "Target hit. Nice work."
+          : "Logged: " + fmt(ex.result.weight) + " lb \u00d7 " + ex.result.reps + " reps";
+        card.appendChild(s);
+        if(ex.result.hit && !ex.result.feel && ex.weight < ex.goal){
+          var ask = el("div", "next");
+          ask.appendChild(el("div", "label", "How did that feel?"));
+          var opts = el("div", "actions");
+          opts.style.marginTop = "8px";
+          [["easy", "Easy"], ["good", "Good"], ["struggled", "Struggled"]].forEach(function(o){
+            opts.appendChild(button(o[1], "", function(){ ex.result.feel = o[0]; render(); }));
+          });
+          ask.appendChild(opts);
+          card.appendChild(ask);
+        } else if(ex.result.hit){
+          var nt = nextTarget(ex, ex.result.feel);
+          var nx = el("div", "next");
+          if(nt){
+            nx.appendChild(el("div", "label", "Next week\u2019s target (week " + (ex.week + 1) + ")"));
+            nx.appendChild(el("div", "big", fmt(nt.weight) + " lb \u00d7 " + nt.reps + " reps"));
+            var why = el("div", "goal", nt.why);
+            why.style.margin = "-4px 0 10px";
+            nx.appendChild(why);
+            nx.appendChild(button("Start week " + (ex.week + 1), "primary", function(){
+              ex.weight = nt.weight; ex.reps = nt.reps; ex.week += 1; ex.result = null; render();
+            }));
+          } else {
+            nx.appendChild(el("div", "label", "Goal reached"));
+            nx.appendChild(el("div", "big", fmt(ex.goal) + " lb \u00d7 " + ex.reps + " reps"));
+            nx.appendChild(el("div", "goal", "You hit your goal weight. Time to set a new one."));
+          }
+          card.appendChild(nx);
+        }
+        var undo = el("div", "actions");
+        undo.style.marginTop = "10px";
+        undo.appendChild(button("Change result", "", function(){
+          ex.history = (ex.history || []).filter(function(x){ return x.week !== ex.week; });
+          ex.result = null; render();
+        }));
+        card.appendChild(undo);
+      } else if(ex.editing){
+        var form = el("div", "actual");
+        var w = el("div"); var wl = el("label", "", "Weight you lifted (lb)");
+        var wi = el("input"); wi.type = "number"; wi.inputMode = "decimal"; wi.min = "0"; wi.step = "any"; wi.value = fmt(ex.weight);
+        wl.htmlFor = "aw" + ex.id; wi.id = "aw" + ex.id;
+        w.appendChild(wl); w.appendChild(wi);
+        var r = el("div"); var rl = el("label", "", "Reps per set");
+        var ri = el("input"); ri.type = "number"; ri.inputMode = "numeric"; ri.min = "0"; ri.step = "1"; ri.value = ex.reps;
+        rl.htmlFor = "ar" + ex.id; ri.id = "ar" + ex.id;
+        r.appendChild(rl); r.appendChild(ri);
+        var msg = el("p", "err"); msg.setAttribute("role", "alert");
+        msg.style.gridColumn = "1/-1"; msg.style.margin = "0";
+        var row = el("div", "row");
+        row.appendChild(button("Save result", "primary", function(){
+          var aw = parseFloat(wi.value), ar = parseInt(ri.value, 10);
+          if(!(aw >= 0) || !(ar >= 0)){ msg.textContent = "Enter the weight and reps you completed."; return; }
+          ex.result = { hit: false, weight: aw, reps: ar }; logHistory(ex);
+          ex.editing = false; render();
+        }));
+        row.appendChild(button("Cancel", "", function(){ ex.editing = false; render(); }));
+        form.appendChild(w); form.appendChild(r); form.appendChild(msg); form.appendChild(row);
+        card.appendChild(form);
+      } else {
+        var actions = el("div", "actions");
+        actions.appendChild(button("Hit it", "primary", function(){
+          ex.result = { hit: true, weight: ex.weight, reps: ex.reps }; logHistory(ex); render();
+        }));
+        actions.appendChild(button("Didn\u2019t hit it", "", function(){
+          ex.editing = true; render();
+          var f = $("aw" + ex.id); if(f) f.focus();
+        }));
+        card.appendChild(actions);
+      }
+      card.appendChild(buildChart(ex));
+      var set = el("div", "settings");
+      if(ex.adjusting){
+        var sg = el("div", "actual");
+        var a = el("div"); var al = el("label", "", "Weight jump (lb, max 5)");
+        var ai = el("input"); ai.type = "number"; ai.inputMode = "decimal"; ai.min = "0.5"; ai.max = "5"; ai.step = "any"; ai.value = fmt(ex.step);
+        al.htmlFor = "as" + ex.id; ai.id = "as" + ex.id; a.appendChild(al); a.appendChild(ai);
+        var t = el("div"); var tl = el("label", "", "Add weight at (reps)");
+        var ti = el("input"); ti.type = "number"; ti.inputMode = "numeric"; ti.min = "3"; ti.max = "20"; ti.step = "1"; ti.value = ex.trigger;
+        tl.htmlFor = "at" + ex.id; ti.id = "at" + ex.id; t.appendChild(tl); t.appendChild(ti);
+        var d = el("div"); var dlb = el("label", "", "Reach goal by week (optional)");
+        var di = el("input"); di.type = "number"; di.inputMode = "numeric"; di.min = "2"; di.step = "1"; di.value = ex.deadline || "";
+        dlb.htmlFor = "ad" + ex.id; di.id = "ad" + ex.id; d.appendChild(dlb); d.appendChild(di);
+        var m2 = el("p", "err"); m2.setAttribute("role", "alert"); m2.style.gridColumn = "1/-1"; m2.style.margin = "0";
+        var r2 = el("div", "row");
+        r2.appendChild(button("Save", "primary", function(){
+          var ns = parseFloat(ai.value), nr = parseInt(ti.value, 10);
+          if(!(ns >= 0.5 && ns <= 5)){ m2.textContent = "Weight jump must be between 0.5 and 5 lb."; return; }
+          if(!(nr >= 3 && nr <= 20)){ m2.textContent = "Rep target must be between 3 and 20."; return; }
+          var nd = di.value.trim() === "" ? null : parseInt(di.value, 10);
+          if(nd !== null && !(nd > ex.week)){ m2.textContent = "The deadline must be after the current week (week " + ex.week + "), or leave it blank."; return; }
+          ex.step = ns; ex.trigger = nr; ex.deadline = nd; ex.adjusting = false; render();
+        }));
+        r2.appendChild(button("Reset to preset", "", function(){
+          var pr = preset(lookup(ex.name)); ex.step = pr.step; ex.trigger = pr.trigger; ex.adjusting = false; render();
+        }));
+        r2.appendChild(button("Cancel", "", function(){ ex.adjusting = false; render(); }));
+        sg.appendChild(a); sg.appendChild(t); sg.appendChild(d); sg.appendChild(m2); sg.appendChild(r2);
+        set.appendChild(sg);
+      } else {
+        var pr0 = preset(lookup(ex.name));
+        var custom = (ex.step !== pr0.step || ex.trigger !== pr0.trigger);
+        set.appendChild(el("span", "", "Weight jump " + fmt(ex.step) + " lb, adds weight at " + ex.trigger + " reps" + (custom ? " (your setting)" : "") + ". "));
+        set.appendChild(button("Adjust", "link", function(){
+          ex.adjusting = true; render();
+          var f2 = $("as" + ex.id); if(f2) f2.focus();
+        }));
+      }
+      card.appendChild(set);
+
+      if(ex.showHistory && (ex.history || []).length){
+        var hp = el("div", "history");
+        ex.history.forEach(function(h){
+          if(ex.editWeek === h.week){
+            var hg = el("div", "actual");
+            var hW = field("hw" + ex.id + "x" + h.week, "Week " + h.week + " weight (lb)", fmt(h.weight), "number", "decimal");
+            var hR = field("hr" + ex.id + "x" + h.week, "Reps per set", h.reps, "number", "numeric");
+            var hm = el("p", "err"); hm.setAttribute("role", "alert"); hm.style.gridColumn = "1/-1"; hm.style.margin = "0";
+            var hrw = el("div", "row");
+            hrw.appendChild(button("Save", "primary", function(){
+              var hw2 = parseFloat(hW.input.value), hr3 = parseInt(hR.input.value, 10);
+              if(!(hw2 >= 0) || !(hr3 >= 0)){ hm.textContent = "Enter the weight and reps you completed."; return; }
+              h.weight = hw2; h.reps = hr3;
+              if(h.week === ex.week && ex.result){ ex.result.weight = hw2; ex.result.reps = hr3; ex.result.hit = (hw2 === ex.weight && hr3 === ex.reps); h.hit = ex.result.hit; }
+              ex.editWeek = null; render();
+            }));
+            hrw.appendChild(button("Cancel", "", function(){ ex.editWeek = null; render(); }));
+            hg.appendChild(hW.wrap); hg.appendChild(hR.wrap); hg.appendChild(hm); hg.appendChild(hrw);
+            hp.appendChild(hg);
+          } else {
+            var hr2 = el("div", "hrow");
+            hr2.appendChild(el("span", "", "Week " + h.week + ": " + fmt(h.weight) + " lb \u00d7 " + h.reps + " reps"));
+            var hb = el("span", "hbtns");
+            hb.appendChild(button("Edit", "link", function(){ ex.editWeek = h.week; render(); }));
+            hb.appendChild(button("Remove", "link danger", function(){
+              ex.history = ex.history.filter(function(x){ return x.week !== h.week; });
+              if(h.week === ex.week) ex.result = null;
+              ex.editWeek = null; render();
+            }));
+            hr2.appendChild(hb); hp.appendChild(hr2);
+          }
+        });
+        card.appendChild(hp);
+      }
+
+      if(ex.detailing){
+        var dgrid = el("div", "actual");
+        var fN = field("dn" + ex.id, "Exercise name", ex.name, "text");
+        var fW = field("dw" + ex.id, "Current weight (lb)", fmt(ex.weight), "number", "decimal");
+        var fR = field("dr" + ex.id, "Reps per set", ex.reps, "number", "numeric");
+        var fG = field("dg" + ex.id, "Goal weight (lb)", fmt(ex.goal), "number", "decimal");
+        fN.wrap.style.gridColumn = "1/-1";
+        var dn = el("p", "goal", "Changing the weight or reps clears this week\u2019s result so you can log it again.");
+        dn.style.gridColumn = "1/-1"; dn.style.margin = "0";
+        var em = el("p", "err"); em.setAttribute("role", "alert"); em.style.gridColumn = "1/-1"; em.style.margin = "0";
+        var erow = el("div", "row");
+        erow.appendChild(button("Save changes", "primary", function(){
+          var nm = fN.input.value.trim(), nw = parseFloat(fW.input.value), nr2 = parseInt(fR.input.value, 10), ng = parseFloat(fG.input.value);
+          if(!nm){ em.textContent = "Enter an exercise name."; return; }
+          if(!(nw >= 0)){ em.textContent = "Enter a current weight."; return; }
+          if(!(nr2 >= 1)){ em.textContent = "Enter reps (1 or more)."; return; }
+          if(!(ng > 0) || ng < nw){ em.textContent = "The goal weight must be at least your current weight."; return; }
+          var inf = lookup(nm);
+          ex.name = inf ? inf.name : nm; ex.muscle = inf ? inf.muscle : ""; ex.main = inf ? inf.main : false;
+          if((nw !== ex.weight || nr2 !== ex.reps) && ex.result){
+            ex.history = (ex.history || []).filter(function(x){ return x.week !== ex.week; });
+            ex.result = null;
+          }
+          ex.weight = nw; ex.reps = nr2; ex.goal = ng; ex.detailing = false; render();
+        }));
+        erow.appendChild(button("Cancel", "", function(){ ex.detailing = false; render(); }));
+        dgrid.appendChild(fN.wrap); dgrid.appendChild(fW.wrap); dgrid.appendChild(fR.wrap); dgrid.appendChild(fG.wrap);
+        dgrid.appendChild(dn); dgrid.appendChild(em); dgrid.appendChild(erow);
+        card.appendChild(dgrid);
+      } else {
+        var mg = el("div", "manage");
+        if(!ex.main) mg.appendChild(button(ex.pinned ? "Unpin" : "Pin to top", "link", function(){ ex.pinned = !ex.pinned; render(); }));
+        mg.appendChild(button("Edit details", "link", function(){
+          ex.detailing = true; render();
+          var f3 = $("dn" + ex.id); if(f3) f3.focus();
+        }));
+        if((ex.history || []).length) mg.appendChild(button(ex.showHistory ? "Hide history" : "History", "link", function(){ ex.showHistory = !ex.showHistory; ex.editWeek = null; render(); }));
+        if(ex.confirmDelete){
+          mg.appendChild(el("span", "confirm", "Delete this exercise and its history?"));
+          mg.appendChild(button("Yes, delete", "link danger", function(){ exercises = exercises.filter(function(x){ return x.id !== ex.id; }); render(); }));
+          mg.appendChild(button("Keep it", "link", function(){ ex.confirmDelete = false; render(); }));
+        } else {
+          mg.appendChild(button("Delete", "link danger", function(){ ex.confirmDelete = true; render(); }));
+        }
+        card.appendChild(mg);
+      }
+      listEl.appendChild(card);
+    });
+  }
+
+  $("add-btn").addEventListener("click", addExercise);
+  $("f-name").addEventListener("input", updateHint);
+  ["f-name","f-weight","f-reps","f-goal","f-deadline"].forEach(function(id){
+    $(id).addEventListener("keydown", function(e){ if(e.key === "Enter") addExercise(); });
+  });
+  load();
+  render();
+})();
+</script>
+</body>
+</html>
